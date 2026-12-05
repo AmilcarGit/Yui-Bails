@@ -499,6 +499,15 @@ async function findAppModules() {
     }
   }
 
+  // definitions WhatsApp dropped from its client but that we still need (see retained.proto)
+  const retained = await fs.readFile('./retained.proto', 'utf8').catch(() => '');
+  for (const [block, name] of retained.matchAll(/^message\s+(\w+)\s*\{[\s\S]*?^\}/gm)) {
+    if (!decodedProtoMap[name]) {
+      decodedProtoMap[name] = block;
+      console.log(`Kept "${name}" from retained.proto (missing from WhatsApp's current schema)`);
+    }
+  }
+
   const decodedProto = Object.keys(decodedProtoMap).sort();
   const sortedStr = decodedProto.map((d) => decodedProtoMap[d]).join('\n');
 

@@ -1,0 +1,14 @@
+// Messages WhatsApp stopped shipping in its web client but that the server still sends
+// and Yui-Bails still decodes. The extractor adds each one ONLY if it is missing from the
+// freshly extracted schema, so when WhatsApp brings it back its own definition wins.
+
+message LIDMigrationMapping {
+    uint64 pn = 1;
+    uint64 assignedLid = 2;
+    optional uint64 latestLid = 3;
+}
+
+message LIDMigrationMappingSyncPayload {
+    repeated LIDMigrationMapping pnToLidMappings = 1;
+    optional uint64 chatDbMigrationTimestamp = 2;
+}
