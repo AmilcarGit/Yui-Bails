@@ -403,6 +403,9 @@ async function findAppModules() {
           ['}']
         );
       } else {
+        // WhatsApp now ships some fields marked `required` (proto2 style). The generated file is proto3,
+        // where `required` is illegal and every field is optional, so they are written as `optional`.
+        info.flags = [...new Set(info.flags.map((flag) => (flag === 'required' ? 'optional' : flag)))];
         if (info.flags.includes('packed')) {
           info.flags.splice(info.flags.indexOf('packed'));
           info.packed = ' [packed=true]';
