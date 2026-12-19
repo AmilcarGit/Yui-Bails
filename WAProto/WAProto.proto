@@ -2436,7 +2436,7 @@ message HandshakeMessage {
         optional bool simulateXxkemFs = 8;
         optional HandshakeMessage.HandshakePqMode pqMode = 9;
         optional bytes extendedEphemeral = 10;
-        optional enum serverAuthProfile = 12;
+        optional int32 serverAuthProfile = 12;
     }
     
     enum HandshakePqMode {

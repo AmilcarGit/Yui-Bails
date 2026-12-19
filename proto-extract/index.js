@@ -339,8 +339,19 @@ async function findAppModules() {
               }
             }
 
+            // a reference that could not be resolved must not break the whole file:
+            // an enum travels as a plain varint, so `int32` is wire-compatible; a message
+            // that cannot be named is left out
+            if (type === 'enum') {
+              console.warn(`unresolved enum reference, using int32: member '${name}' of ${targetIdent.name}`);
+              type = 'int32';
+            } else if (type === 'message') {
+              console.warn(`unresolved message reference, skipping: member '${name}' of ${targetIdent.name}`);
+              return null;
+            }
+
             return { name, id: elements[0].value, type, flags };
-          });
+          }).filter(Boolean);
 
           // resolve constraints for members
           constraints.forEach((c) => {
@@ -353,10 +364,11 @@ async function findAppModules() {
                 type: '__oneof__',
                 members: p.value.elements.map((e) => {
                   const idx = members.findIndex((m) => m.name === e.value);
+                  if (idx < 0) return null;
                   const member = members[idx];
                   members.splice(idx, 1);
                   return member;
-                }),
+                }).filter(Boolean),
               }));
               members.push(...newOneOfs);
             }
