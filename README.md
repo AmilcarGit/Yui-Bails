@@ -730,6 +730,43 @@ await sock.sendStatusMention({ text: '¡Feliz año! 🎉' }, { mentions: ['5731X
 
 Publica el estado y avisa a cada persona mencionada, como hacen otras librerías. Es la parte menos probada.
 
+### Publicar un estado (`sendStatus`)
+
+```js
+const ver = ['51999888777', '5731XXXXXXXX@s.whatsapp.net'] // números con código de país o jids
+
+await sock.sendStatus({ text: 'Hola a todos' }, { jids: ver, backgroundColor: '#1b5e20', font: 2 })
+await sock.sendStatus({ image: { url: './foto.jpg' }, caption: 'Hoy' }, { jids: ver })
+await sock.sendStatus({ video: { url: './clip.mp4' } }, { jids: ver })
+await sock.sendStatus({ audio: { url: './nota.ogg' } }, { jids: ver }) // nota de voz sobre un color
+```
+
+Solo ven el estado las personas de `jids`. Es experimental: usa el mismo camino que otras librerías y no está confirmado en teléfonos reales.
+
+### Avisar de mensajes borrados (`message.deleted`)
+
+```js
+sock.ev.on('message.deleted', ({ key, message, deletedBy }) => {
+	console.log(`${deletedBy} borró un mensaje en ${key.remoteJid}`, message) // message: lo que decía
+})
+```
+
+Se emite cuando alguien borra un mensaje **para todos**. `message` trae lo que decía solo si el bot lo recibió antes (usa el `messageStore`, activo por defecto); si no, llega `undefined`. Los mensajes borrados solo "para mí" nunca llegan al bot.
+
+### Escribiendo… y grabando audio… (`createPresenceController`)
+
+```js
+const presencia = sock.createPresenceController()
+
+await presencia.simulateTyping(jid, 'texto que vas a enviar') // escribe un rato según el largo, y para
+await presencia.startTyping(jid) // "escribiendo…" hasta que lo apagues
+await presencia.stopTyping(jid)
+await presencia.startRecording(jid) // "grabando audio…"
+await presencia.stopAll() // apaga todos los indicadores
+```
+
+Mientras está encendido se reenvía cada 8 s para que no se apague solo. Es solo estético: si WhatsApp rechaza una actualización, se ignora.
+
 ### Preguntar y esperar la respuesta
 
 ```js

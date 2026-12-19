@@ -11,7 +11,9 @@ import { type HelperSocket, makeHelpers } from '../Utils/helpers'
 import { makeInsights } from '../Utils/insights'
 import { type InteractiveSocket, makeInteractive } from '../Utils/interactive'
 import { withAutoMentions } from '../Utils/mentions'
+import { findDeletedMessages } from '../Utils/message-deleted'
 import { makeMessageStore } from '../Utils/message-store'
+import { makePresenceController, type PresenceSocket } from '../Utils/presence'
 import { attachPrettyEvents } from '../Utils/pretty-log'
 import { makeReplyTools, type ReplySocket } from '../Utils/replies'
 import { makeScheduler } from '../Utils/scheduler'
@@ -85,6 +87,13 @@ const makeWASocket = (config: UserFacingSocketConfig) => {
 			for (const msg of messages) store.save(msg)
 		})
 	}
+
+	// "deleted for everyone": one clear event, with what the message said when the bot had seen it
+	sock.ev.on('messages.update', updates => {
+		for (const deleted of findDeletedMessages(updates, { entryOf: key => store?.entry(key), selfJid: sock.user?.id })) {
+			sock.ev.emit('message.deleted', deleted)
+		}
+	})
 
 	if (groupCache) {
 		// anything that changes a group makes its cached copy untrustworthy: forget it
@@ -204,6 +213,8 @@ const makeWASocket = (config: UserFacingSocketConfig) => {
 		...groups,
 		...interactive,
 		...extras,
+		/** "typing…" / "recording audio…" indicators you can turn on and off */
+		createPresenceController: () => makePresenceController(sock as unknown as PresenceSocket),
 		sendTimedPoll: timedPolls.sendTimedPoll,
 		openPolls: timedPolls.openPolls,
 		commands,

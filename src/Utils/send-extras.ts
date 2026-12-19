@@ -90,6 +90,21 @@ export type StatusMentionOptions = {
 	font?: number
 }
 
+export type StatusContent =
+	| { text: string }
+	| { image: any; caption?: string }
+	| { video: any; caption?: string; gifPlayback?: boolean }
+	| { audio: any }
+
+export type SendStatusOptions = {
+	/** who can see the status: numbers with country code or jids. Required */
+	jids: string[]
+	/** background of text and voice statuses, like `#315575` */
+	backgroundColor?: string
+	/** font number of a text status */
+	font?: number
+}
+
 export type TagAllOptions = {
 	/**
 	 * `members` (default): mentions every member one by one, so everyone is notified in every version.
@@ -308,6 +323,43 @@ export const makeSendExtras = (sock: ExtrasSocket, deps: ExtrasDeps = {}) => {
 				{ scheduledCall: { title: call.title, startDate: toDate(call.start, 'start'), type: call.type } },
 				options
 			)
+		},
+
+		/**
+		 * Publishes a status (text, image, video or voice note) that only the people in `jids` can see.
+		 * Experimental: it uses the same path as other libraries and has not been confirmed on real phones.
+		 */
+		sendStatus: async (content: StatusContent, { jids, backgroundColor, font }: SendStatusOptions) => {
+			const statusJidList = [
+				...new Set(
+					(jids || [])
+						.map(jid => String(jid || '').trim())
+						.filter(Boolean)
+						.map(jid => (jid.includes('@') ? jid : `${jid.replace(/\D/g, '')}@s.whatsapp.net`))
+						.filter(jid => !jid.startsWith('@'))
+				)
+			]
+			if (!statusJidList.length) throw new Boom('sendStatus needs at least one number in `jids`', { statusCode: 400 })
+
+			const body = content as Record<string, any>
+			if ('text' in body && !String(body.text || '').trim()) {
+				throw new Boom('A text status cannot be empty', { statusCode: 400 })
+			}
+			if (!['text', 'image', 'video', 'audio'].some(field => body?.[field])) {
+				throw new Boom('A status needs `text`, `image`, `video` or `audio`', { statusCode: 400 })
+			}
+
+			// a voice note is shown over a color, so give it one when none was chosen
+			const isVoice = 'audio' in body
+			const message = isVoice ? { ...body, ptt: true } : body
+
+			const status = await sock.sendMessage('status@broadcast', message, {
+				statusJidList,
+				backgroundColor: backgroundColor ?? (isVoice ? '#315575' : undefined),
+				font
+			})
+			if (!status?.key) throw new Boom('WhatsApp did not accept the status', { statusCode: 500 })
+			return status
 		},
 
 		/**

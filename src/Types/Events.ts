@@ -70,6 +70,16 @@ export type YuiEventMap = {
 		userJid?: string
 		at: number
 	}
+	/**
+	 * someone deleted a message for everyone. `message` has what it said when the bot had received it
+	 * (needs `messageStore`, on by default); `deletedBy` is who deleted it
+	 */
+	'message.deleted': {
+		key: WAMessageKey
+		message?: WAMessage['message']
+		deletedBy?: string
+		at: number
+	}
 	/** a vote was cast (or changed) in a poll; `votes` has the full, current result */
 	'poll.votes': {
 		pollKey: WAMessageKey
