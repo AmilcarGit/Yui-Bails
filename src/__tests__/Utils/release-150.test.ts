@@ -8,8 +8,12 @@ import { makePresenceController } from '../../Utils/presence'
 import { makeSendExtras } from '../../Utils/send-extras'
 
 describe('makePresenceController', () => {
-	beforeEach(() => jest.useFakeTimers())
-	afterEach(() => jest.useRealTimers())
+	beforeEach(() => {
+		jest.useFakeTimers()
+	})
+	afterEach(() => {
+		jest.useRealTimers()
+	})
 
 	const setup = () => {
 		const sendPresenceUpdate = jest.fn<(type: string, jid?: string) => Promise<void>>().mockResolvedValue(undefined)
