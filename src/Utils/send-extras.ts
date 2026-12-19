@@ -345,6 +345,7 @@ export const makeSendExtras = (sock: ExtrasSocket, deps: ExtrasDeps = {}) => {
 			if ('text' in body && !String(body.text || '').trim()) {
 				throw new Boom('A text status cannot be empty', { statusCode: 400 })
 			}
+
 			if (!['text', 'image', 'video', 'audio'].some(field => body?.[field])) {
 				throw new Boom('A status needs `text`, `image`, `video` or `audio`', { statusCode: 400 })
 			}
